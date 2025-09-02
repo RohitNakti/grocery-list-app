@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Grocery List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 50%, #45b7d1 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>') repeat;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #2c1810 0%, #1a4645 50%, #0f2027 100%);
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .navbar {
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .app-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+
+        .app-title:hover {
+            transform: scale(1.05);
+            text-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+            background: rgba(255,255,255,0.2);
+            padding: 5px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-tab {
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: rgba(255,255,255,0.9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            background: none;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .nav-tab:hover {
+            color: #ffffff;
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+
+        .nav-tab.active {
+            background: rgba(255,255,255,0.3);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .dark-mode .nav-tabs {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #ffffff;
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .settings-btn {
+            font-size: 18px;
+        }
+
+        .settings-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        .settings-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .settings-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .settings-content {
+            background: #343a40;
+            color: white;
+        }
+
+        .settings-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+        }
+
+        .dark-mode .settings-title {
+            color: white;
+        }
+
+        .setting-item {
+            margin-bottom: 20px;
+        }
+
+        .setting-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .dark-mode .setting-label {
+            color: #ccc;
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            background: white;
+            color: #333;
+        }
+
+        .dark-mode .setting-input {
+            background: #495057;
+            border-color: #6c757d;
+            color: white;
+        }
+
+        .setting-input:focus {
+            border-color: #4CAF50;
+        }
+
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .theme-toggle {
+            background: #495057;
+        }
+
+        .theme-toggle:hover {
+            background: #e9ecef;
+        }
+
+        .dark-mode .theme-toggle:hover {
+            background: #5a6268;
+        }
+
+        .theme-icon {
+            font-size: 24px;
+        }
+
+        .theme-text {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 25px;
+            background: #ccc;
+            border-radius: 25px;
+            position: relative;
+            transition: background 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #4CAF50;
+        }
+
+        .toggle-slider {
+            width: 21px;
+            height: 21px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(25px);
+        }
+
+        .close-settings {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .close-settings:hover {
+            background: #c82333;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 30px auto;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 8px 32px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .dark-mode .container {
+            background: rgba(26, 26, 46, 0.9);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 50%, #45b7d1 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="%23ffffff" opacity="0.1"/><circle cx="80" cy="80" r="1" fill="%23ffffff" opacity="0.1"/><circle cx="40" cy="70" r="1.5" fill="%23ffffff" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            word-break: break-word;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .add-section {
+            padding: 25px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            background: rgba(255,255,255,0.5);
+        }
+
+        .dark-mode .add-section {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.02);
+        }
+
+        .add-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .grocery-dropdown {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.8);
+            color: #333;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+        }
+
+        .dark-mode .grocery-dropdown {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .dark-mode .grocery-dropdown option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .grocery-dropdown:focus {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .add-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.8);
+            color: #333;
+            backdrop-filter: blur(10px);
+        }
+
+        .dark-mode .add-input {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .quantity-input {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: rgba(255,255,255,0.8);
+            color: #333;
+            backdrop-filter: blur(10px);
+        }
+
+        .dark-mode .quantity-input {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .unit-select {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.8);
+            cursor: pointer;
+            color: #333;
+            backdrop-filter: blur(10px);
+        }
+
+        .dark-mode .unit-select {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .dark-mode .unit-select option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .add-input:focus, .quantity-input:focus, .unit-select:focus {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .add-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            flex: 1;
+        }
+
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .lists-container {
+            padding: 15px;
+        }
+
+        .dark-mode .lists-container {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .list-section {
+            margin-bottom: 30px;
+        }
+
+        .list-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dark-mode .list-title {
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .star {
+            color: #FFD700;
+            font-size: 20px;
+        }
+
+        .grocery-item {
+            background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(0,0,0,0.05);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .dark-mode .grocery-item {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .grocery-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            background: rgba(255,255,255,0.9);
+        }
+
+        .dark-mode .grocery-item:hover {
+            background: rgba(255,255,255,0.25);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        }
+
+        .grocery-item.completed {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            opacity: 0.8;
+        }
+
+        .dark-mode .grocery-item.completed {
+            background: rgba(21, 87, 36, 0.4);
+            border-color: rgba(30, 126, 52, 0.6);
+        }
+
+        .item-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .dark-mode .item-text {
+            color: #ffffff;
+        }
+
+        .item-quantity {
+            background: #e9ecef;
+            color: #495057;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-right: 12px;
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        .dark-mode .item-quantity {
+            background: rgba(108, 117, 125, 0.8);
+            color: #ffffff;
+        }
+
+        .item-text.completed {
+            color: #6c757d;
+        }
+
+        .dark-mode .item-text.completed {
+            color: rgba(255,255,255,0.6);
+        }
+
+        .complete-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+
+        .complete-btn:hover {
+            background: #218838;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 4px;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 15px;
+            font-size: 14px;
+        }
+
+        .dark-mode .empty-state {
+            color: rgba(255,255,255,0.7);
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 12px 15px;
+            }
+
+            .nav-left {
+                gap: 15px;
+            }
+
+            .app-title {
+                font-size: 18px;
+            }
+
+            .nav-tabs {
+                gap: 3px;
+                padding: 3px;
+            }
+
+            .nav-tab {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+
+            .nav-right {
+                gap: 10px;
+            }
+
+            .nav-btn {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+
+            .container {
+                margin: 15px;
+                border-radius: 20px;
+                max-width: none;
+            }
+
+            .header {
+                padding: 25px 15px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .add-section {
+                padding: 20px 15px;
+            }
+
+            .add-form {
+                max-width: none;
+            }
+
+            .add-input {
+                font-size: 16px;
+                padding: 12px 15px;
+            }
+
+            .form-row {
+                gap: 8px;
+            }
+
+            .quantity-input {
+                min-width: 60px;
+                font-size: 14px;
+                padding: 12px 8px;
+            }
+
+            .unit-select {
+                min-width: 70px;
+                font-size: 14px;
+                padding: 12px 8px;
+            }
+
+            .add-btn {
+                font-size: 14px;
+                padding: 12px 16px;
+                min-width: 80px;
+            }
+
+            .lists-container {
+                padding: 15px;
+            }
+
+            .grocery-item {
+                padding: 12px;
+                margin-bottom: 10px;
+                flex-wrap: wrap;
+            }
+
+            .item-text {
+                font-size: 15px;
+                margin-bottom: 8px;
+                width: 100%;
+            }
+
+            .item-quantity {
+                font-size: 10px;
+                margin-right: 8px;
+                margin-bottom: 8px;
+            }
+
+            .complete-btn, .delete-btn {
+                padding: 6px 10px;
+                font-size: 12px;
+                margin-left: 4px;
+            }
+
+            .settings-content {
+                padding: 20px;
+                margin: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 10px 12px;
+            }
+
+            .nav-left {
+                gap: 10px;
+            }
+
+            .app-title {
+                font-size: 16px;
+            }
+
+            .nav-tab {
+                padding: 5px 8px;
+                font-size: 11px;
+            }
+
+            .container {
+                margin: 10px;
+                border-radius: 16px;
+            }
+
+            .header {
+                padding: 20px 12px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .add-section {
+                padding: 15px 12px;
+            }
+
+            .form-row {
+                gap: 6px;
+            }
+
+            .quantity-input, .unit-select {
+                min-width: 50px;
+                font-size: 13px;
+                padding: 10px 6px;
+            }
+
+            .add-btn {
+                font-size: 13px;
+                padding: 10px 12px;
+                min-width: 70px;
+            }
+
+            .grocery-item {
+                padding: 10px;
+            }
+
+            .item-text {
+                font-size: 14px;
+            }
+
+            .complete-btn, .delete-btn {
+                padding: 5px 8px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-left">
+            <h1 class="app-title" id="appTitle" onclick="editAppName()">🛒 Grocery List</h1>
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchTab('shopping')">🛍️ Shopping</button>
+                <button class="nav-tab" onclick="switchTab('completed')">✅ Completed</button>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="nav-btn" onclick="clearCompleted()" title="Clear Completed">🗑️</button>
+            <button class="nav-btn settings-btn" onclick="openSettings()" title="Settings">⚙️</button>
+        </div>
+    </nav>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content">
+            <h2 class="settings-title" id="settingsTitle">⚙️ Settings</h2>
+            
+            <div class="setting-item">
+                <label class="setting-label" for="appNameInput" id="appNameLabel">App Name:</label>
+                <input type="text" class="setting-input" id="appNameInput" placeholder="Enter your app name">
+            </div>
+            
+            <div class="setting-item">
+                <div class="theme-toggle" onclick="toggleTheme()">
+                    <span class="theme-icon" id="themeIcon">🌙</span>
+                    <span class="theme-text" id="themeText">Dark Mode</span>
+                    <div class="toggle-switch" id="themeToggle">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="setting-item">
+                <label class="setting-label" for="languageSelect" id="languageLabel">Language:</label>
+                <select class="setting-input" id="languageSelect" onchange="changeLanguage()">
+                    <option value="en">English</option>
+                    <option value="mr">Marathi (मराठी)</option>
+                </select>
+            </div>
+            
+            <button class="close-settings" onclick="closeSettings()" id="closeSettingsBtn">Save & Close</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1 id="headerTitle">My Shopping List</h1>
+            <p>Add items and check them off as you shop!</p>
+        </div>
+        
+        <div class="add-section">
+            <div class="add-form">
+                <select class="grocery-dropdown" id="groceryDropdown" onchange="selectGroceryItem()">
+                    <option value="" id="selectItemOption">Select grocery item...</option>
+                    <option value="custom" id="customOption">Custom item (type below)</option>
+                </select>
+                <input type="text" class="add-input" placeholder="Add grocery item..." id="itemInput">
+                <div class="form-row">
+                    <input type="number" class="quantity-input" placeholder="Qty" id="quantityInput" min="1" step="1">
+                    <select class="unit-select" id="unitSelect">
+                        <option value="" id="unitOption">Unit</option>
+                    </select>
+                    <button class="add-btn" onclick="addItem()" id="addButton">Add Item</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="lists-container">
+            <div class="list-section">
+                <h2 class="list-title">📝 Shopping List</h2>
+                <div id="todoList" class="item-list">
+                    <div class="empty-state">No items yet. Add some groceries above!</div>
+                </div>
+            </div>
+            
+            <div class="list-section">
+                <h2 class="list-title">✅ Completed <span class="star">⭐</span></h2>
+                <div id="completedList" class="item-list">
+                    <div class="empty-state">Completed items will appear here!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let groceryItems = [];
+        let itemId = 1;
+        let appName = "🛒 Grocery List";
+        let isDarkMode = false;
+        let currentTab = 'shopping';
+        let currentLanguage = 'en';
+
+        const groceryList = {
+            en: [
+                // Dals
+                'Chana Dal', 'Moong Dal', 'Toor Dal', 'Masoor Dal', 'Urad Dal', 'Kabuli Chana', 'Black Chana', 'Rajma', 'Lobhia', 'Moth Dal', 'Kulthi Dal', 'Val Dal', 'Chawli Dal',
+                // Peas/Vattani
+                'Green Peas', 'White Peas', 'Black Peas', 'Dried Green Peas', 'Dried White Peas',
+                // Grains & Cereals
+                'Rice', 'Basmati Rice', 'Brown Rice', 'Wheat', 'Wheat Flour', 'Jowar', 'Bajra', 'Ragi', 'Maize', 'Quinoa', 'Oats', 'Barley', 'Semolina', 'Besan', 'Rice Flour',
+                // Vegetables
+                'Onions', 'Potatoes', 'Tomatoes', 'Garlic', 'Ginger', 'Green Chili', 'Red Chili', 'Capsicum', 'Brinjal', 'Okra', 'Bottle Gourd', 'Ridge Gourd', 'Bitter Gourd', 'Cucumber', 'Carrot', 'Beetroot', 'Radish', 'Cabbage', 'Cauliflower', 'Spinach', 'Fenugreek Leaves', 'Drumstick', 'Cluster Beans', 'French Beans',
+                // Leafy Vegetables
+                'Coriander', 'Mint', 'Curry Leaves', 'Dill Leaves', 'Amaranth Leaves', 'Colocasia Leaves',
+                // Spices
+                'Turmeric', 'Red Chili Powder', 'Coriander Powder', 'Cumin Powder', 'Garam Masala', 'Mustard Seeds', 'Cumin Seeds', 'Fenugreek Seeds', 'Fennel Seeds', 'Cardamom', 'Cinnamon', 'Cloves', 'Bay Leaves', 'Black Pepper', 'Asafoetida', 'Dry Coconut', 'Tamarind', 'Jaggery',
+                // Cooking Essentials
+                'Oil', 'Sunflower Oil', 'Coconut Oil', 'Mustard Oil', 'Ghee', 'Salt', 'Sugar', 'Rock Salt', 'Black Salt',
+                // Dairy
+                'Milk', 'Yogurt', 'Paneer', 'Butter', 'Cheese', 'Cream',
+                // Non-Veg
+                'Eggs', 'Chicken', 'Mutton', 'Fish', 'Prawns',
+                // Beverages
+                'Tea', 'Coffee', 'Green Tea', 'Lemon', 'Coconut Water',
+                // Snacks & Others
+                'Bread', 'Biscuits', 'Namkeen', 'Poha', 'Upma Rava', 'Vermicelli', 'Noodles', 'Pasta', 'Pickle', 'Papad', 'Peanuts', 'Cashews', 'Almonds', 'Raisins', 'Dates'
+            ],
+            mr: [
+                // डाळी
+                'चणा डाळ', 'मूग डाळ', 'तूर डाळ', 'मसूर डाळ', 'उडद डाळ', 'कबुली चणा', 'काळा चणा', 'राजमा', 'लोभिया', 'मठ डाळ', 'कुळथी डाळ', 'वाल डाळ', 'चवळी डाळ',
+                // वाटाणे
+                'हिरवे वाटाणे', 'पांढरे वाटाणे', 'काळे वाटाणे', 'सुके हिरवे वाटाणे', 'सुके पांढरे वाटाणे',
+                // धान्य
+                'तांदूळ', 'बासमती तांदूळ', 'तपकिरी तांदूळ', 'गहू', 'गहूं पीठ', 'ज्वारी', 'बाजरी', 'नाचणी', 'मका', 'क्विनोआ', 'ओट्स', 'सातू', 'रवा', 'बेसन', 'तांदळाचे पीठ',
+                // भाज्या
+                'कांदा', 'बटाटा', 'टमाटर', 'लसूण', 'आले', 'हिरवी मिरची', 'लाल मिरची', 'भोपळी मिरची', 'वांगी', 'भेंडी', 'दुधी भोपळा', 'तुरई', 'कारले', 'काकडी', 'गाजर', 'बीट', 'मुळा', 'कोबी', 'फुलकोबी', 'पालक', 'मेथी', 'शेवगा', 'गवार फळी', 'फरसबी',
+                // पालेभाज्या
+                'कोथिंबीर', 'पुदीना', 'कढीपत्ता', 'शेपू', 'राजगिरा', 'अलू पान',
+                // मसाले
+                'हळद', 'लाल मिरची पावडर', 'धने पावडर', 'जिरे पावडर', 'गरम मसाला', 'मोहरी', 'जिरे', 'मेथी दाणे', 'बडीशेप', 'वेलची', 'दालचिनी', 'लवंग', 'तेजपान', 'काळी मिरी', 'हिंग', 'सुका नारळ', 'चिंच', 'गूळ',
+                // स्वयंपाक साहित्य
+                'तेल', 'सूर्यफूल तेल', 'नारळ तेल', 'मोहरीचे तेल', 'तूप', 'मीठ', 'साखर', 'सेंधा मीठ', 'काळे मीठ',
+                // दुग्धजन्य पदार्थ
+                'दूध', 'दही', 'पनीर', 'लोणी', 'चीज', 'मलई',
+                // मांसाहार
+                'अंडी', 'कोंबडी', 'मटण', 'मासा', 'कोळंबी',
+                // पेये
+                'चहा', 'कॉफी', 'ग्रीन टी', 'लिंबू', 'नारळ पाणी',
+                // नाश्ता आणि इतर
+                'ब्रेड', 'बिस्किट', 'नमकीन', 'पोहे', 'उपमा रवा', 'शेवईया', 'नूडल्स', 'पास्ता', 'लोणचे', 'पापड', 'शेंगदाणे', 'काजू', 'बदाम', 'मनुके', 'खजूर'
+            ]
+        };
+
+        const units = {
+            en: ['gm', 'kg', 'ml', 'L', 'pcs', 'pack', 'bottle', 'box', 'dozen', 'bunch', 'cup', 'tsp', 'tbsp', 'plate'],
+            mr: ['ग्राम', 'किलो', 'मिली', 'लिटर', 'नग', 'पॅक', 'बाटली', 'बॉक्स', 'डजन', 'गठ्ठा', 'कप', 'चमचा', 'मोठा चमचा', 'प्लेट']
+        };
+
+        const translations = {
+            en: {
+                appTitle: '🛒 Grocery List',
+                headerTitle: 'My Shopping List',
+                headerSubtitle: 'Add items and check them off as you shop!',
+                shopping: '🛍️ Shopping',
+                completed: '✅ Completed',
+                selectItem: 'Select grocery item...',
+                customItem: 'Custom item (type below)',
+                addItemPlaceholder: 'Add grocery item...',
+                qtyPlaceholder: 'Qty',
+                unitPlaceholder: 'Unit',
+                addButton: 'Add Item',
+                shoppingList: '📋 Shopping List',
+                completedList: '✅ Completed ⭐',
+                noItems: 'No items yet. Add some groceries above!',
+                completedItems: 'Completed items will appear here!',
+                gotIt: '✓ Got it',
+                settings: '⚙️ Settings',
+                appName: 'App Name:',
+                darkMode: 'Dark Mode',
+                language: 'Language:',
+                saveClose: 'Save & Close'
+            },
+            mr: {
+                appTitle: '🛒 किराणा यादी',
+                headerTitle: 'माझी खरेदी यादी',
+                headerSubtitle: 'वस्तू जोडा आणि खरेदी करताना त्यांवर चिन्ह लावा!',
+                shopping: '🛍️ खरेदी',
+                completed: '✅ पूर्ण',
+                selectItem: 'किराणा वस्तू निवडा...',
+                customItem: 'कस्टम आयटम (खाली टाइप करा)',
+                addItemPlaceholder: 'किराणा वस्तू जोडा...',
+                qtyPlaceholder: 'मात्रा',
+                unitPlaceholder: 'युनिट',
+                addButton: 'आयटम जोडा',
+                shoppingList: '📋 खरेदी यादी',
+                completedList: '✅ पूर्ण ⭐',
+                noItems: 'अजून काही आयटम नाहीत. वर काही किराणा जोडा!',
+                completedItems: 'पूर्ण केलेले आयटम येथे दिसतील!',
+                gotIt: '✓ मिळाले',
+                settings: '⚙️ सेटिंग्ज',
+                appName: 'अॅप नाव:',
+                darkMode: 'डार्क मोड',
+                language: 'भाषा:',
+                saveClose: 'सेव्ह आणि बंद करा'
+            }
+        };
+
+        // Load settings from memory
+        function loadSettings() {
+            // In a real app, you'd load from localStorage here
+            // For this demo, we'll use default values
+        }
+
+        // Save settings to memory
+        function saveSettings() {
+            // In a real app, you'd save to localStorage here
+        }
+
+        function selectGroceryItem() {
+            const dropdown = document.getElementById('groceryDropdown');
+            const input = document.getElementById('itemInput');
+            
+            if (dropdown.value === 'custom' || dropdown.value === '') {
+                input.value = '';
+                input.focus();
+            } else {
+                input.value = dropdown.value;
+            }
+        }
+
+        function populateGroceryDropdown() {
+            const dropdown = document.getElementById('groceryDropdown');
+            const items = groceryList[currentLanguage];
+            
+            // Clear existing options except first two
+            while (dropdown.children.length > 2) {
+                dropdown.removeChild(dropdown.lastChild);
+            }
+            
+            // Add grocery items
+            items.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item;
+                option.textContent = item;
+                dropdown.appendChild(option);
+            });
+        }
+
+        function populateUnits() {
+            const unitSelect = document.getElementById('unitSelect');
+            const unitList = units[currentLanguage];
+            
+            // Clear existing options except first
+            while (unitSelect.children.length > 1) {
+                unitSelect.removeChild(unitSelect.lastChild);
+            }
+            
+            // Add units
+            unitList.forEach(unit => {
+                const option = document.createElement('option');
+                option.value = unit;
+                option.textContent = unit;
+                unitSelect.appendChild(option);
+            });
+        }
+
+        function changeLanguage() {
+            const select = document.getElementById('languageSelect');
+            currentLanguage = select.value;
+            updateLanguage();
+        }
+
+        function updateLanguage() {
+            const t = translations[currentLanguage];
+            
+            // Update navbar
+            document.querySelector('.nav-tab[onclick="switchTab(\'shopping\')"]').textContent = t.shopping;
+            document.querySelector('.nav-tab[onclick="switchTab(\'completed\')"]').textContent = t.completed;
+            
+            // Update header
+            document.getElementById('headerTitle').textContent = t.headerTitle;
+            document.querySelector('.header p').textContent = t.headerSubtitle;
+            
+            // Update form
+            document.getElementById('selectItemOption').textContent = t.selectItem;
+            document.getElementById('customOption').textContent = t.customItem;
+            document.getElementById('itemInput').placeholder = t.addItemPlaceholder;
+            document.getElementById('quantityInput').placeholder = t.qtyPlaceholder;
+            document.getElementById('unitOption').textContent = t.unitPlaceholder;
+            document.getElementById('addButton').textContent = t.addButton;
+            
+            // Update list titles
+            document.querySelector('.list-section:first-child .list-title').innerHTML = t.shoppingList;
+            document.querySelector('.list-section:last-child .list-title').innerHTML = t.completedList;
+            
+            // Update settings
+            document.getElementById('settingsTitle').textContent = t.settings;
+            document.getElementById('appNameLabel').textContent = t.appName;
+            document.getElementById('themeText').textContent = t.darkMode;
+            document.getElementById('languageLabel').textContent = t.language;
+            document.getElementById('closeSettingsBtn').textContent = t.saveClose;
+            
+            // Update dropdowns and units
+            populateGroceryDropdown();
+            populateUnits();
+            renderLists();
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').style.display = 'flex';
+            document.getElementById('appNameInput').value = appName.replace('🛒 ', '');
+            document.getElementById('languageSelect').value = currentLanguage;
+        }
+
+        function closeSettings() {
+            const newName = document.getElementById('appNameInput').value.trim();
+            if (newName) {
+                appName = "🛒 " + newName;
+                updateAppName();
+            }
+            document.getElementById('settingsModal').style.display = 'none';
+            saveSettings();
+        }
+
+        function updateAppName() {
+            document.getElementById('appTitle').textContent = appName;
+        }
+
+        function editAppName() {
+            const newName = prompt("Enter app name:", appName.replace('🛒 ', ''));
+            if (newName && newName.trim()) {
+                appName = "🛒 " + newName.trim();
+                updateAppName();
+                saveSettings();
+            }
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            
+            const themeIcon = document.getElementById('themeIcon');
+            const themeText = document.getElementById('themeText');
+            const themeToggle = document.getElementById('themeToggle');
+            
+            if (isDarkMode) {
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+                themeToggle.classList.add('active');
+            } else {
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+                themeToggle.classList.remove('active');
+            }
+            
+            saveSettings();
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('settingsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeSettings();
+            }
+        });
+
+        function addItem() {
+            const input = document.getElementById('itemInput');
+            const quantityInput = document.getElementById('quantityInput');
+            const unitSelect = document.getElementById('unitSelect');
+            
+            const text = input.value.trim();
+            const quantity = quantityInput.value.trim();
+            const unit = unitSelect.value;
+            
+            if (text === '') {
+                return;
+            }
+            
+            const item = {
+                id: itemId++,
+                text: text,
+                quantity: quantity,
+                unit: unit,
+                completed: false
+            };
+            
+            groceryItems.push(item);
+            input.value = '';
+            quantityInput.value = '';
+            unitSelect.value = '';
+            renderLists();
+        }
+
+        function completeItem(id) {
+            const item = groceryItems.find(item => item.id === id);
+            if (item) {
+                item.completed = true;
+                renderLists();
+            }
+        }
+
+        function deleteItem(id) {
+            groceryItems = groceryItems.filter(item => item.id !== id);
+            renderLists();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderLists();
+        }
+
+        function clearCompleted() {
+            groceryItems = groceryItems.filter(item => !item.completed);
+            renderLists();
+        }
+
+        function renderLists() {
+            const todoList = document.getElementById('todoList');
+            const completedList = document.getElementById('completedList');
+            
+            const todoItems = groceryItems.filter(item => !item.completed);
+            const completedItems = groceryItems.filter(item => item.completed);
+            
+            function formatQuantity(item) {
+                if (item.quantity && item.unit) {
+                    return `<span class="item-quantity">${item.quantity} ${item.unit}</span>`;
+                } else if (item.quantity) {
+                    return `<span class="item-quantity">${item.quantity}</span>`;
+                }
+                return '';
+            }
+            
+            // Show/hide sections based on current tab
+            const todoSection = document.querySelector('.list-section:first-child');
+            const completedSection = document.querySelector('.list-section:last-child');
+            const addSection = document.querySelector('.add-section');
+            
+            if (currentTab === 'shopping') {
+                todoSection.style.display = 'block';
+                completedSection.style.display = 'none';
+                addSection.style.display = 'block';
+            } else if (currentTab === 'completed') {
+                todoSection.style.display = 'none';
+                completedSection.style.display = 'block';
+                addSection.style.display = 'none';
+            } else {
+                todoSection.style.display = 'block';
+                completedSection.style.display = 'block';
+                addSection.style.display = 'block';
+            }
+            
+            const t = translations[currentLanguage];
+            
+            // Render todo items
+            if (todoItems.length === 0) {
+                todoList.innerHTML = `<div class="empty-state">${t.noItems}</div>`;
+            } else {
+                todoList.innerHTML = todoItems.map(item => `
+                    <div class="grocery-item">
+                        <span class="item-text">${item.text}</span>
+                        ${formatQuantity(item)}
+                        <button class="complete-btn" onclick="completeItem(${item.id})">${t.gotIt}</button>
+                        <button class="delete-btn" onclick="deleteItem(${item.id})">✕</button>
+                    </div>
+                `).join('');
+            }
+            
+            // Render completed items
+            if (completedItems.length === 0) {
+                completedList.innerHTML = `<div class="empty-state">${t.completedItems}</div>`;
+            } else {
+                completedList.innerHTML = completedItems.map(item => `
+                    <div class="grocery-item completed">
+                        <span class="item-text completed">${item.text}</span>
+                        ${formatQuantity(item)}
+                        <button class="delete-btn" onclick="deleteItem(${item.id})">✕</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Allow Enter key to add items
+        document.getElementById('itemInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addItem();
+            }
+        });
+
+        // Initial setup
+        loadSettings();
+        populateGroceryDropdown();
+        populateUnits();
+        updateLanguage();
+        renderLists();
+    </script>
+</body>
+</html>
